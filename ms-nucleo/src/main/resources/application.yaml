@@ -23,3 +23,8 @@ api:
 clients:
   ms-skill:
     url: ${MS_SKILL_URL:http://localhost:8081}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
