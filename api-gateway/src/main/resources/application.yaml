@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: nucleo-route
+              uri: lb://ms-nucleo
+              predicates:
+                - Path=/core/**
+              filters:
+                - StripPrefix=1
+
+            - id: skill-route
+              uri: lb://ms-skill
+              predicates:
+                - Path=/skill/**
+              filters:
+                - StripPrefix=1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
