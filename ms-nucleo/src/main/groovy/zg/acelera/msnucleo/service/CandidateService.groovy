@@ -1,7 +1,9 @@
 package zg.acelera.msnucleo.service
 
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import zg.acelera.msnucleo.domain.Candidate
@@ -11,6 +13,7 @@ import zg.acelera.msnucleo.dto.address.AddressResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateCreateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateMatchResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateResponseDTO
+import zg.acelera.msnucleo.dto.candidate.CandidateSkillCountResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateUpdateDTO
 import zg.acelera.msnucleo.dto.ms_skill.SkillResponseDTO
 import zg.acelera.msnucleo.infrastructure.client.SkillClient
@@ -21,6 +24,8 @@ import zg.acelera.msnucleo.utils.exception.EntityNotFoundException
 
 @Service
 class CandidateService {
+    private static final int SKILL_BATCH_SIZE = 50
+
     private final CandidateRepository candidateRepository
     private final UserRepository userRepository
     private final AddressRepository addressRepository
@@ -59,12 +64,41 @@ class CandidateService {
 
         List<UUID> userIds = page.content.collect { it.userId }.unique()
         Map<UUID, List<SkillResponseDTO>> skillsByUser = [:]
-        userIds.collate(100).each { batch ->
+        userIds.collate(SKILL_BATCH_SIZE).each { batch ->
             skillsByUser.putAll(skillClient.getSkillsByUserIds(batch))
         }
         page.map { candidate ->
             toResponse(candidate, skillsByUser.getOrDefault(candidate.userId, []))
         }
+    }
+
+    List<CandidateSkillCountResponseDTO> countBySkillIds(List<UUID> skillIds) {
+        if (skillIds.isEmpty())
+            return []
+        if (skillIds.any { it == null })
+            throw new IllegalArgumentException("skillIds must contain valid UUIDs")
+
+        Map<String, CandidateSkillCountResponseDTO> countsBySkillId = [:]
+        new LinkedHashSet<UUID>(skillIds).each { UUID skillId ->
+            countsBySkillId[skillId.toString()] = new CandidateSkillCountResponseDTO(skillId: skillId)
+        }
+
+        Slice<UUID> candidates = candidateRepository.findUserIds(PageRequest.of(0, SKILL_BATCH_SIZE))
+        while (candidates.hasContent()) {
+            Map<UUID, List<SkillResponseDTO>> skillsByUser = skillClient.getSkillsByUserIds(candidates.content)
+            candidates.content.each { UUID userId ->
+                Set<String> candidateSkillIds = skillsByUser.getOrDefault(userId, []).collect { it.skillId }.toSet()
+                candidateSkillIds.each { String skillId ->
+                    CandidateSkillCountResponseDTO result = countsBySkillId[skillId]
+                    if (result != null)
+                        result.count++
+                }
+            }
+            if (!candidates.hasNext())
+                break
+            candidates = candidateRepository.findUserIds(candidates.nextPageable())
+        }
+        countsBySkillId.values().toList()
     }
 
     @Transactional

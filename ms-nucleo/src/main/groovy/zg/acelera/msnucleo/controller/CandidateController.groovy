@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import zg.acelera.msnucleo.dto.candidate.CandidateCreateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateMatchResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateResponseDTO
+import zg.acelera.msnucleo.dto.candidate.CandidateSkillCountResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateUpdateDTO
 import zg.acelera.msnucleo.infrastructure.security.CustomUserDetails
 import zg.acelera.msnucleo.service.CandidateService
@@ -39,6 +41,12 @@ class CandidateController {
     @GetMapping
     ResponseEntity<Page<CandidateResponseDTO>> findAll(Pageable pageable) {
         ResponseEntity.ok(candidateService.findAll(pageable))
+    }
+
+    @GetMapping("/skills/count")
+    ResponseEntity<List<CandidateSkillCountResponseDTO>> countBySkillIds(
+            @RequestParam("skillIds") List<UUID> skillIds) {
+        ResponseEntity.ok(candidateService.countBySkillIds(skillIds))
     }
 
     @PostMapping

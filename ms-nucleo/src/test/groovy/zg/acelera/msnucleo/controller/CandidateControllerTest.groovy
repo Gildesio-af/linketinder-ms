@@ -5,6 +5,7 @@ import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import spock.lang.Specification
@@ -13,6 +14,7 @@ import zg.acelera.msnucleo.domain.UserRole
 import zg.acelera.msnucleo.dto.candidate.CandidateCreateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateMatchResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateResponseDTO
+import zg.acelera.msnucleo.dto.candidate.CandidateSkillCountResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateUpdateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateDataCreateDTO
 import zg.acelera.msnucleo.dto.user.UserCreateDTO
@@ -20,6 +22,10 @@ import zg.acelera.msnucleo.infrastructure.security.CustomUserDetails
 import zg.acelera.msnucleo.service.CandidateService
 
 import java.time.LocalDate
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class CandidateControllerTest extends Specification {
     CandidateService candidateService
@@ -61,6 +67,25 @@ class CandidateControllerTest extends Specification {
         then:
         result.statusCode == HttpStatus.OK
         result.body == page
+    }
+
+    void "GET skill count returns the ID and candidate count for each requested skill"() {
+        given:
+        UUID firstSkillId = UUID.randomUUID()
+        UUID secondSkillId = UUID.randomUUID()
+        candidateService.countBySkillIds([firstSkillId, secondSkillId]) >> [
+                new CandidateSkillCountResponseDTO(skillId: firstSkillId, count: 3),
+                new CandidateSkillCountResponseDTO(skillId: secondSkillId, count: 0)
+        ]
+        def mvc = MockMvcBuilders.standaloneSetup(controller).build()
+
+        expect:
+        mvc.perform(get("/candidates/skills/count").param("skillIds", "${firstSkillId},${secondSkillId}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""[
+                    {"skillId":"${firstSkillId}","count":3},
+                    {"skillId":"${secondSkillId}","count":0}
+                ]"""))
     }
 
     void "save returns created response"() {
