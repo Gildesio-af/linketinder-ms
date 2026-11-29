@@ -60,11 +60,12 @@ class CandidateController {
         ResponseEntity.created(location).body(saved)
     }
 
-    @PutMapping("/{id}")
+    @PutMapping
     ResponseEntity<CandidateResponseDTO> update(
-            @PathVariable("id") UUID id,
-            @Valid @RequestBody CandidateUpdateDTO dto) {
-        ResponseEntity.ok(candidateService.update(id, dto))
+            @Valid @RequestBody CandidateUpdateDTO dto,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        UUID candidateId = getCandidateId(principal)
+        ResponseEntity.ok(candidateService.update(candidateId, dto))
     }
 
     @DeleteMapping

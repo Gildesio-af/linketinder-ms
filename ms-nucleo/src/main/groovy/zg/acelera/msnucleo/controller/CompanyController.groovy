@@ -51,10 +51,12 @@ class CompanyController {
         ResponseEntity.created(location).body(saved)
     }
 
-    @PutMapping("/{id}")
+    @PutMapping()
     ResponseEntity<CompanyResponseDTO> update(
-            @PathVariable("id") UUID id,
-            @Valid @RequestBody CompanyUpdateDTO dto) {
+            @Valid @RequestBody CompanyUpdateDTO dto,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        UUID id = getCompanyId(principal)
+
         ResponseEntity.ok(companyService.update(id, dto))
     }
 
