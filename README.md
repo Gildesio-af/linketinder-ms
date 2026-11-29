@@ -1,3 +1,5 @@
+Gildésio Araújo Félix
+
 # LinkeTinder MS
 
 Backend de recrutamento em Groovy e Spring Boot. Empresas publicam vagas e curtem candidatos. Candidatos cadastram competências e curtem vagas. Quando um candidato curte uma vaga e a empresa que a publicou também curte o candidato, o sistema registra um **match para aquela vaga**, independentemente da ordem das curtidas.
