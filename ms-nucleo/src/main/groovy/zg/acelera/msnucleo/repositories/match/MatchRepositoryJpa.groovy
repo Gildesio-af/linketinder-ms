@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import org.springframework.transaction.annotation.Transactional
 import zg.acelera.msnucleo.domain.Match
 
@@ -21,5 +22,5 @@ interface MatchRepositoryJpa extends JpaRepository<Match, UUID> {
             where m.candidate.userId = :candidateId
               and m.job.id = :jobId
             """)
-    void deleteByCandidateIdAndJobId(UUID candidateId, UUID jobId)
+    void deleteByCandidateIdAndJobId(@Param("candidateId") UUID candidateId, @Param("jobId") UUID jobId)
 }
