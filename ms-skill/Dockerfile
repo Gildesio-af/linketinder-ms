@@ -1,4 +1,4 @@
-FROM gradle:8.7-jdk21 AS builder
+FROM eclipse-temurin:21-jdk-jammy AS builder
 
 WORKDIR /app
 
@@ -7,13 +7,9 @@ COPY gradle ./gradle
 COPY build.gradle .
 COPY settings.gradle .
 
-RUN chmod +x gradlew
-
-RUN ./gradlew dependencies --no-daemon
-
 COPY src ./src
 
-RUN ./gradlew clean build -x test --no-daemon
+RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-jammy
 
@@ -32,4 +28,4 @@ EXPOSE 8081
 
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
