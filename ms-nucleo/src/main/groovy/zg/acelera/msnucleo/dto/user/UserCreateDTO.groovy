@@ -20,5 +20,4 @@ class UserCreateDTO {
 
     @NotBlank(message = "Description cannot be blank")
     String description
-
 }

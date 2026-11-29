@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import zg.acelera.msnucleo.dto.ms_skill.SkillResponseDTO
 
-@FeignClient(name = "ms-skill", url = "\${clients.ms-skill.url}")
+@FeignClient(name = "ms-skill")
 interface SkillClient {
     @GetMapping("/jobs/{jobId}/skills")
     List<SkillResponseDTO> getSkillsByJobId(@PathVariable("jobId") UUID jobId)

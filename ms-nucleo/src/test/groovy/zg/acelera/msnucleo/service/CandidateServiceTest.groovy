@@ -3,6 +3,7 @@ package zg.acelera.msnucleo.service
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.SliceImpl
 import spock.lang.Specification
 import zg.acelera.msnucleo.domain.Address
 import zg.acelera.msnucleo.domain.Candidate
@@ -14,8 +15,11 @@ import zg.acelera.msnucleo.dto.candidate.CandidateCreateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateDataCreateDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateMatchResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateResponseDTO
+import zg.acelera.msnucleo.dto.candidate.CandidateSkillCountResponseDTO
 import zg.acelera.msnucleo.dto.candidate.CandidateUpdateDTO
+import zg.acelera.msnucleo.dto.ms_skill.SkillResponseDTO
 import zg.acelera.msnucleo.dto.user.UserCreateDTO
+import zg.acelera.msnucleo.infrastructure.client.SkillClient
 import zg.acelera.msnucleo.repositories.address.AddressRepository
 import zg.acelera.msnucleo.repositories.candidate.CandidateRepository
 import zg.acelera.msnucleo.repositories.user.UserRepository
@@ -28,6 +32,7 @@ class CandidateServiceTest extends Specification {
     UserRepository userRepository
     AddressRepository addressRepository
     UserService userService
+    SkillClient skillClient
     CandidateService service
 
     def setup() {
@@ -35,8 +40,9 @@ class CandidateServiceTest extends Specification {
         userRepository = Mock()
         addressRepository = Mock()
         userService = Mock()
+        skillClient = Mock()
         service = new CandidateService(candidateRepository, userRepository,
-                addressRepository, userService)
+                addressRepository, userService, skillClient)
     }
 
     void "findById returns candidate with addresses"() {
@@ -86,6 +92,7 @@ class CandidateServiceTest extends Specification {
         PageRequest pageable = PageRequest.of(0, 10)
         Candidate candidate = buildCandidate(UUID.randomUUID())
         candidateRepository.findAll(pageable) >> new PageImpl([candidate], pageable, 1)
+        skillClient.getSkillsByUserIds([candidate.userId]) >> [:]
         addressRepository.findByUserId(candidate.userId) >> []
 
         when:
@@ -94,6 +101,49 @@ class CandidateServiceTest extends Specification {
         then:
         result.totalElements == 1
         result.content[0].cpf == '12345678900'
+    }
+
+    void "countBySkillIds counts each candidate once per requested skill across batches"() {
+        given:
+        UUID firstSkillId = UUID.randomUUID()
+        UUID secondSkillId = UUID.randomUUID()
+        UUID unmatchedSkillId = UUID.randomUUID()
+        UUID first = UUID.randomUUID()
+        UUID second = UUID.randomUUID()
+        UUID third = UUID.randomUUID()
+        UUID unrelated = UUID.randomUUID()
+        PageRequest firstPage = PageRequest.of(0, 50)
+        PageRequest secondPage = firstPage.next()
+        SkillResponseDTO firstSkill = new SkillResponseDTO(skillId: firstSkillId.toString())
+        SkillResponseDTO secondSkill = new SkillResponseDTO(skillId: secondSkillId.toString())
+        SkillResponseDTO other = new SkillResponseDTO(skillId: UUID.randomUUID().toString())
+        candidateRepository.findUserIds(firstPage) >> new SliceImpl([first, second], firstPage, true)
+        candidateRepository.findUserIds(secondPage) >> new SliceImpl([third], secondPage, false)
+
+        when:
+        List<CandidateSkillCountResponseDTO> result =
+                service.countBySkillIds([firstSkillId, secondSkillId, firstSkillId, unmatchedSkillId])
+
+        then:
+        1 * skillClient.getSkillsByUserIds([first, second]) >>
+                [(first): [firstSkill, firstSkill, secondSkill], (second): [other]]
+        1 * skillClient.getSkillsByUserIds([third]) >> [(third): [firstSkill], (unrelated): [firstSkill]]
+        result*.skillId == [firstSkillId, secondSkillId, unmatchedSkillId]
+        result*.count == [2L, 1L, 0L]
+    }
+
+    void "countBySkillIds returns zero without calling ms-skill when there are no candidates"() {
+        given:
+        UUID skillId = UUID.randomUUID()
+        candidateRepository.findUserIds(PageRequest.of(0, 50)) >> new SliceImpl([])
+
+        when:
+        List<CandidateSkillCountResponseDTO> result = service.countBySkillIds([skillId])
+
+        then:
+        0 * skillClient._
+        result*.skillId == [skillId]
+        result*.count == [0L]
     }
 
     void "save creates user and candidate"() {
