@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - '8081:8080'
+      - '8082:8082'
     environment:
 
       SPRING_DATASOURCE_URL: jdbc:postgresql://nucleo-db:5432/ms_nucleo_db

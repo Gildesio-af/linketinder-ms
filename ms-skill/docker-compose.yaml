@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - '8082:8080'
+      - '8081:8081'
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://skill-db:5432/ms_skill_db
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
