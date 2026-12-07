@@ -67,6 +67,7 @@ class JobServiceTest extends Specification {
         PageRequest pageable = PageRequest.of(0, 10)
         Job job = buildJob(UUID.randomUUID())
         jobRepository.findAll(pageable) >> new PageImpl([job], pageable, 1)
+        skillClient.getSkillsByJobIds([job.id]) >> [:]
 
         when:
         Page<JobResponseDTO> result = service.findAll(pageable)
@@ -98,8 +99,11 @@ class JobServiceTest extends Specification {
         PageRequest pageable = PageRequest.of(0, 10)
         jobRepository.findAll(pageable) >> new PageImpl([], pageable, 0)
 
-        expect:
-        service.findAll(pageable).empty
+        when:
+        Page<JobResponseDTO> result = service.findAll(pageable)
+
+        then:
+        result.empty
         0 * skillClient._
     }
 
@@ -112,6 +116,7 @@ class JobServiceTest extends Specification {
         companyRepository.findById(publisherId) >> Optional.of(publisher)
         jobRepository.findByPublisherId(publisherId, pageable) >>
                 new PageImpl([job], pageable, 1)
+        skillClient.getSkillsByJobIds([job.id]) >> [:]
 
         when:
         Page<JobResponseDTO> result = service.findByPublisherId(publisherId, pageable)

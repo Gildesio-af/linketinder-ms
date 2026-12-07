@@ -73,16 +73,16 @@ class JobSkillBatchSpec extends Specification {
         0 * repository._
     }
 
-    def "rejects more than 100 IDs before deduplication"() {
+    def "rejects more than 50 IDs before deduplication"() {
         given:
         String jobId = UUID.randomUUID().toString()
 
         when:
-        def response = mvc.perform(get("/jobs/skills/batch").param("jobIds", ([jobId] * 101).join(",")))
+        def response = mvc.perform(get("/jobs/skills/batch").param("jobIds", ([jobId] * 51).join(",")))
 
         then:
         response.andExpect(status().isBadRequest())
-                .andExpect(jsonPath('$.error').value("At most 100 jobIds are allowed per request"))
+                .andExpect(jsonPath('$.error').value("At most 50 jobIds are allowed per request"))
 
         and:
         0 * repository._

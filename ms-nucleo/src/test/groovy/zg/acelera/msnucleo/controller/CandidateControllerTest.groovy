@@ -119,12 +119,16 @@ class CandidateControllerTest extends Specification {
     void "update returns updated candidate"() {
         given:
         UUID id = UUID.randomUUID()
+        CustomUserDetails principal = new CustomUserDetails(new User(
+                id: id,
+                email: 'ana@example.com',
+                role: UserRole.CANDIDATE))
         CandidateUpdateDTO dto = new CandidateUpdateDTO(lastName: 'Santos')
         CandidateResponseDTO response = new CandidateResponseDTO(id: id, lastName: 'Santos')
         candidateService.update(id, dto) >> response
 
         when:
-        def result = controller.update(id, dto)
+        def result = controller.update(dto, principal)
 
         then:
         result.statusCode == HttpStatus.OK

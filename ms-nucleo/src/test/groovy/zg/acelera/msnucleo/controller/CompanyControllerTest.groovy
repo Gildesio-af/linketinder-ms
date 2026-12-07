@@ -88,13 +88,17 @@ class CompanyControllerTest extends Specification {
     void "update returns updated company"() {
         given:
         UUID id = UUID.randomUUID()
+        CustomUserDetails principal = new CustomUserDetails(new User(
+                id: id,
+                email: 'contato@acme.com',
+                role: UserRole.COMPANY))
         CompanyUpdateDTO dto = new CompanyUpdateDTO(name: 'Acme Brasil')
         CompanyResponseDTO response = new CompanyResponseDTO(
                 id: id, name: 'Acme Brasil')
         companyService.update(id, dto) >> response
 
         when:
-        def result = controller.update(id, dto)
+        def result = controller.update(dto, principal)
 
         then:
         result.statusCode == HttpStatus.OK
