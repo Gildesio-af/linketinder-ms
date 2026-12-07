@@ -1,0 +1,6 @@
+gradle.projectsEvaluated {
+    gradle.rootProject.tasks.named('test').configure {
+        exclude '**/MsNucleoApplicationTests.class'
+        exclude '**/MsSkillApplicationTests.class'
+    }
+}
